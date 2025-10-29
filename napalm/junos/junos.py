@@ -311,7 +311,11 @@ class JunOSDriver(NetworkDriver):
 
         if message:
             commit_args["comment"] = message
-        self.device.cu.commit(ignore_warning=self.ignore_warning, **commit_args)
+
+        if self.device.cu.commit(ignore_warning=self.ignore_warning, **commit_args):
+            pass
+        else:
+            raise CommitError("Unable to commit configuration")
 
         if not self.lock_disable and not self.session_config_lock:
             self._unlock()
