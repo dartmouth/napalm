@@ -375,8 +375,9 @@ class JunOSDriver(NetworkDriver):
                 elapsed_time = current_time - commit_time
                 confirm_time_remaining = confirm_time_seconds - elapsed_time
                 if confirm_time_remaining <= 0:
-                    confirm_time_remaining = 0
+                    return {}
 
+                # note: the following commit may have been confirmed via `commit check`
                 return {commit_revision: confirm_time_remaining}
 
         return {}
