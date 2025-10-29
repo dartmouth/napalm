@@ -384,7 +384,13 @@ class JunOSDriver(NetworkDriver):
 
     def confirm_commit(self):
         """Send final commit to confirm an in-proces commit that requires confirmation."""
-        self.device.cu.commit(ignore_warning=self.ignore_warning)
+        if self.has_pending_commit():
+            if self.device.cu.commit_check(ignore_warning=self.ignore_warning):
+                pass
+            else:
+                raise CommitConfirmException("Failed to commit check pending Junos configuration")
+        else:
+            raise CommitConfirmException("No pending Junos configuration to confirm")
 
     def discard_config(self):
         """Discard changes (rollback 0)."""
