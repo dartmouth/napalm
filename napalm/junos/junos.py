@@ -302,7 +302,11 @@ class JunOSDriver(NetworkDriver):
 
         if message:
             commit_args["comment"] = message
-        self.device.cu.commit(ignore_warning=self.ignore_warning, **commit_args)
+
+        if self.device.cu.commit(ignore_warning=self.ignore_warning, **commit_args):
+            pass
+        else:
+            raise CommitError("Unable to commit configuration")
 
         if not self.lock_disable and not self.session_config_lock:
             self._unlock()
@@ -364,15 +368,22 @@ class JunOSDriver(NetworkDriver):
                 elapsed_time = current_time - commit_time
                 confirm_time_remaining = confirm_time_seconds - elapsed_time
                 if confirm_time_remaining <= 0:
-                    confirm_time_remaining = 0
+                    return {}
 
+                # note: the following commit may have been confirmed via `commit check`
                 return {commit_revision: confirm_time_remaining}
 
         return {}
 
     def confirm_commit(self):
         """Send final commit to confirm an in-proces commit that requires confirmation."""
-        self.device.cu.commit(ignore_warning=self.ignore_warning)
+        if self.has_pending_commit():
+            if self.device.cu.commit_check(ignore_warning=self.ignore_warning):
+                pass
+            else:
+                raise CommitConfirmException("Failed to commit check pending Junos configuration")
+        else:
+            raise CommitConfirmException("No pending Junos configuration to confirm")
 
     def discard_config(self):
         """Discard changes (rollback 0)."""
